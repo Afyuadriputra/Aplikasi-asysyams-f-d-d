@@ -140,13 +140,13 @@ class PaymentController extends Controller
 
             if ($payment && ! in_array($payment->status, [PaymentStatus::Paid->value, 'success'], true)) {
                 $status = [];
-                $transactionStatus = $request->query('transaction_status');
+                $transactionStatus = null;
 
                 try {
                     $this->configureMidtrans();
 
                     $status = (array) Transaction::status($orderId);
-                    $transactionStatus = $status['transaction_status'] ?? $transactionStatus;
+                    $transactionStatus = $status['transaction_status'] ?? null;
                 } catch (Throwable $exception) {
                     Log::warning('Unable to verify Midtrans status on finish redirect', [
                         'user_id' => Auth::id(),
@@ -158,26 +158,14 @@ class PaymentController extends Controller
                 if (in_array($transactionStatus, ['capture', 'settlement'], true)) {
                     $payment->update([
                         'status' => PaymentStatus::Paid->value,
-                        'payment_type' => $status['payment_type'] ?? $request->query('payment_type') ?? $payment->payment_type,
-                        'payment_detail' => $status !== [] ? $status : [
-                            'order_id' => $orderId,
-                            'transaction_status' => $transactionStatus,
-                            'status_code' => $request->query('status_code'),
-                            'payment_type' => $request->query('payment_type'),
-                            'source' => 'finish_redirect',
-                        ],
+                        'payment_type' => $status['payment_type'] ?? $payment->payment_type,
+                        'payment_detail' => $status,
                     ]);
                 } elseif (in_array($transactionStatus, ['deny', 'expire', 'cancel', 'failure'], true)) {
                     $payment->update([
                         'status' => PaymentStatus::Failed->value,
-                        'payment_type' => $status['payment_type'] ?? $request->query('payment_type') ?? $payment->payment_type,
-                        'payment_detail' => $status !== [] ? $status : [
-                            'order_id' => $orderId,
-                            'transaction_status' => $transactionStatus,
-                            'status_code' => $request->query('status_code'),
-                            'payment_type' => $request->query('payment_type'),
-                            'source' => 'finish_redirect',
-                        ],
+                        'payment_type' => $status['payment_type'] ?? $payment->payment_type,
+                        'payment_detail' => $status,
                     ]);
                 }
             }
