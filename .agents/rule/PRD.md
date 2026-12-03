@@ -34,12 +34,12 @@
 | Produk | Asysyams / Rumah Qur'an Asy-Syams |
 | Versi dokumen | 3.0 (as-built, M3 verified) |
 | Terakhir diperbarui | 4 Desember 2026 |
-| Status | Terverifikasi penuh pada scope lokal/nonproduksi (PHPUnit 269/269, Xdebug coverage, Playwright E2E/Responsive/Axe-core, 0 advisories, backup/restore drill); topology/gateway produksi tidak diakses sesuai aturan keamanan |
-| Source of truth | Source PHP/Blade/JS, migrations, routes, test suite, hasil command lokal |
+| Status | `ASYSYAMS_LOCAL_VERIFICATION_COMPLETE` — terverifikasi penuh pada scope lokal/nonproduksi (PHPUnit 269/269, Xdebug 3.5.3 coverage, Playwright 8/8 E2E/Responsive/Axe-core, 0 advisories, backup/restore drill); topology/gateway produksi tidak diakses sesuai aturan keamanan |
+| Source of truth | Source PHP/Blade/JS, migrations, routes, test suite, Playwright E2E, Xdebug coverage, hasil command lokal |
 | Workspace | `D:\Kuliah\joki\fiki\asysyams` |
 | Scope | Aplikasi Laravel + Filament yang tersedia pada checkout ini |
-| Metode | CodeGraph, Trail, inspeksi terarah, route inventory, PHPUnit, Vite build, Composer/npm audit |
-| Limitasi | Browser E2E/responsive, code coverage, dan akses service eksternal belum diverifikasi |
+| Metode | CodeGraph, Trail, inspeksi terarah, route inventory, PHPUnit + Xdebug 3.5.3, Playwright + Axe-core, Vite build, Composer/npm audit |
+| Limitasi | Production hosting, production DB, live SMTP, dan live Midtrans gateway tidak diakses (di luar scope proteksi produksi) |
 
 Perubahan lokal pengguna yang telah ada sebelum audit dibiarkan utuh. Laporan ini tidak menilai file yang berada di luar source aplikasi dan bukti yang tersedia.
 
@@ -47,7 +47,7 @@ Perubahan lokal pengguna yang telah ada sebelum audit dibiarkan utuh. Laporan in
 
 Asysyams adalah aplikasi pengelolaan kegiatan Rumah Qur'an: pendaftaran calon santri, data akademik, kelas dan pertemuan, presensi, penilaian, rapor, pembayaran SPP, konten berita, dan pengaturan situs. Staf menggunakan panel Filament di `/admin`; santri memiliki halaman dashboard, presensi, transkrip, serta checkout pembayaran. Pendaftaran calon santri dilakukan melalui halaman web dan menunggu persetujuan staf sebelum akun diaktifkan.
 
-Backend menggunakan Laravel 12, Eloquent, Blade, dan Filament 3.3. Alur utama telah memiliki suite PHPUnit yang lulus pada SQLite in-memory. Audit juga menemukan bug terkonfirmasi pada finish redirect Midtrans yang memungkinkan query browser menandai pembayaran sebagai lunas saat server gateway gagal diverifikasi. Perbaikan dan regression test tercatat dalam dokumen audit. Dependency audit menemukan advisori yang belum diperbaiki; browser runtime juga belum diuji.
+Backend menggunakan Laravel 12 (`v12.75.0`), Eloquent, Blade, dan Filament 3.3 (`v3.3.60`). Seluruh suite PHPUnit (**269/269 PASS, 4.011 assertions**) dan Playwright E2E/Responsive/Accessibility (**8/8 PASS**) lulus pada environment terisolasi. Bug keamanan yang ditemukan pada audit (**SEC-001** finish redirect Midtrans dan **SEC-002** student PDF IDOR pada `/rapor-pdf/{class_group}/{user}`) telah diperbaiki dan ditutup regression test. Seluruh advisori dependency `composer audit` dan `npm audit` telah diselesaikan (`0` vulnerabilities/advisories).
 
 ## 3. Ikhtisar Produk
 
@@ -478,10 +478,10 @@ Session memakai driver hasil `.env` runtime yang tidak diekspos; pada PHPUnit di
 - **Runner:** PHPUnit 11.5.58 melalui `php artisan test`.
 - **Konfigurasi aman:** `phpunit.xml` menetapkan `APP_ENV=testing`, `DB_CONNECTION=sqlite`, `DB_DATABASE=:memory:`, array cache/mail/session, queue sync. Test suite memakai `RefreshDatabase`.
 - **Organisasi:** 47 test files (41 Feature, 6 Unit) + Playwright E2E (`tests/e2e/asysyams.spec.js`, `playwright.config.js`).
-- **Hasil M3 final:** **269 passed (4.011 assertions)** dalam 51,11 detik (0 failed, 0 skipped).
-- **Code coverage (Xdebug 3.5.3 terisolasi via CLI `-d zend_extension=...`, `--path-coverage`):** Lines **67,24% (2.395/3.562)**, Branches **73,53% (803/1.092)**, Paths **19,03% (380/1.997)**, Methods **58,62% (221/377)**, Classes **33,05% (39/118)** (268 tests run, 200 MB memory).
-- **Playwright Browser E2E, Responsive & Accessibility (`127.0.0.1:8088` + `e2e_test.sqlite`):** **7/7 PASS (2,2 menit)** — meliputi public/SPMB registration, pending gate, student dashboard/attendance/transcript/profile/PDF/IDOR-block/admin-denial, superadmin 14 resource + 2 custom page Filament, guru row-level & denied pages, **9-viewport responsive matrix (`320×568` s.d. `1920×1080`) dengan 0 horizontal overflow**, serta **Axe-core WCAG 2.1 AA scan + keyboard Tab navigation** (0 critical/serious pada `/login`, `/register`, `/forgot-password`; 0 first-party violation pada `/`).
-- **HTTP E2E & N2N (M2):** 54/54 skenario PASS.
+- **Hasil M3.10 final:** **269 passed (4.011 assertions)** dalam 51,11 detik (0 failed, 0 skipped).
+- **Code coverage (Xdebug 3.5.3 terisolasi via CLI `-d zend_extension=...`, `--path-coverage` atas 269 tests):** Lines **67,22% (2.393/3.560)**, Branches **73,53% (803/1.092)**, Paths **19,03% (380/1.997)**, Methods **58,62% (221/377)**, Classes **33,05% (39/118)**.
+- **Playwright Browser E2E, Responsive & Accessibility (`127.0.0.1:8088` + `e2e_test.sqlite`):** **8/8 PASS (2,7 menit)** — meliputi public/SPMB registration, pending gate, student dashboard/attendance/transcript/profile/PDF/IDOR-block/admin-denial, superadmin 14 resource + 2 custom page Filament, guru row-level & denied pages, **9-viewport responsive matrix (`320×568` s.d. `1920×1080`) dengan 0 horizontal overflow** pada public/student/Filament pages, serta **Axe-core WCAG 2.1 AA scan + keyboard Tab navigation** (**0 first-party critical/serious violations** pada seluruh 9 halaman yang diuji: `/`, `/berita/berita-e2e-asysyams`, `/login`, `/register`, `/forgot-password`, `/dashboard`, `/attendance`, `/transcript`, `/profile`; 3 node di dalam iframe YouTube eksternal dicatat terpisah).
+- **Route coverage:** 75 applicable routes; **61/75 (81,33%)** memiliki bukti eksekusi langsung via PHPUnit/HTTP E2E/Playwright; 14/75 route internal `/{record}`/`/{record}/edit` Filament tercakup parsial melalui resource/Livewire tests.
 - **HTTP E2E & N2N (isolated local server `127.0.0.1:8088` + `e2e_test.sqlite`):** 54/54 skenario PASS (public, SPMB registration, pending/active student, PDF binary & IDOR protection, Midtrans finish redirect & webhook HMAC-SHA512, 14 resource + 2 custom page Filament superadmin, row-level & RBAC guru, teacher check-in/out).
 - **Headless Chrome DOM check:** 5 halaman publik/auth dirender via `chrome.exe --headless=new --dump-dom` (`lang`, `viewport`, `img[alt]` PASS; `/`, `/register`, `/forgot-password` tanpa `<h1>`).
 - **Code coverage:** NOT_VERIFIED; `xdebug`/`pcov` tidak terpasang pada PHP CLI.
@@ -533,7 +533,7 @@ php artisan test
 | FR-SET-01 | Site settings | `SiteSetting`, Filament custom pages | `/admin/site-settings/*` | `SiteSettingTest` | PASS tests | suite output |
 | FR-CON-01 | Contact | `ContactController` | POST `/contact/send` | `ContactTest` | PASS tests (mail fake) | suite output |
 | FR-STU-01 | Student screens | `StudentController`, `StudentService` | `/dashboard`, `/attendance`, `/transcript` | StudentDashboard, StudentDashboardPayment | PASS tests | suite output |
-| UI-01 | Browser runtime, responsive & A11y | Blade/Filament/Vite | All pages & 9 viewports | `tests/e2e/asysyams.spec.js` (Playwright + Axe-core) | PASS | 7/7 Playwright PASS (0 overflow 320–1920px; H1/contrast/iframe-title fixed) |
+| UI-01 | Browser runtime, responsive & A11y | Blade/Filament/Vite | All pages & 9 viewports | `tests/e2e/asysyams.spec.js` (Playwright + Axe-core) | PASS | 8/8 Playwright PASS (0 overflow 320–1920px; 0 first-party A11y violations) |
 
 ## 22. Limitasi dan Asumsi
 
