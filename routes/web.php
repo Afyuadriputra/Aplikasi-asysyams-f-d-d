@@ -141,12 +141,17 @@ Route::post('/contact/send', [ContactController::class, 'send'])->name('contact.
 
 // Route Cetak Rapor Santri PDF
 Route::get('/rapor-pdf/{class_group}/{user}', function(ClassGroup $class_group, App\Models\User $user) {
+    $actor = request()->user();
+    if ($actor && $actor->role === 'student' && (int) $actor->id !== (int) $user->id) {
+        abort(403);
+    }
+
     $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('filament.report.rapor-pdf', [
         'student' => $user,
         'classGroup' => $class_group
     ]);
     return $pdf->stream('Rapor-' . Str::slug($user->name) . '.pdf');
-})->middleware(['auth', EnsureUserHasPermission::class . ':reports.download'])->name('rapor.pdf');
+})->middleware(['auth', 'is_active', EnsureUserHasPermission::class . ':reports.download'])->name('rapor.pdf');
 
 // ===== DEBUG ROUTES: PROTECTED BY LOCAL ENVIRONMENT CHECK =====
 if (app()->environment('local')) {
