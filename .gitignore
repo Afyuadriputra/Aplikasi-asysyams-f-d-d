@@ -22,3 +22,26 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# AI Agent indexing and security
+/node_modules/
+/vendor/
+/storage/
+/bootstrap/cache/
+/public/build/
+/public/storage/
+/.codegraph/
+/.codegraph-wsl/
+/graft/
+/.graft/
+/.trail/
+/.agents/skills/
+/.env
+/.env.*
+!/.env.example
+/*.sql
+/.ftp-deploy-sync-state.json
+/.ftpquota
+/.phpunit.result.cache
+*.pem
+*.key
