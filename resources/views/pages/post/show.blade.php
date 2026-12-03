@@ -47,7 +47,7 @@
                         </div>
                         
                         <!-- View Count -->
-                        <div class="flex items-center text-gray-400 text-sm">
+                        <div class="flex items-center text-gray-600 text-sm">
                             <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
                             {{ number_format($post->views) }} Views
                         </div>
@@ -61,7 +61,7 @@
                     <!-- Share Buttons -->
                     <div class="mt-10 pt-8 border-t border-gray-100">
                         <h4 class="text-lg font-bold text-gray-800 mb-4">Bagikan Artikel Ini:</h4>
-                        <div class="flex gap-2">
+                        <div class="flex flex-wrap gap-3">
                             <a href="https://wa.me/?text={{ urlencode($post->title . ' ' . url()->current()) }}" target="_blank" class="px-4 py-2 bg-green-700 text-white rounded hover:bg-green-800 transition flex items-center text-sm font-bold">
                                 WhatsApp
                             </a>
