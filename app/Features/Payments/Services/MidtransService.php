@@ -20,14 +20,12 @@ class MidtransService
         $serverKey = config('services.midtrans.server_key');
         $signatureKey = $payload['signature_key'] ?? '';
 
-        // 1. Validasi Signature Key
+        // 1. Validasi Signature Key (SHA-512 over order_id + status_code + gross_amount + server_key)
         $expectedSignatureKey = hash("sha512", $orderId . $statusCode . $grossAmount . $serverKey);
-        
-        if ($expectedSignatureKey !== $signatureKey) {
+
+        if (! hash_equals($expectedSignatureKey, (string) $signatureKey)) {
             Log::error('Invalid Midtrans signature key', [
                 'order_id' => $orderId,
-                'expected' => $expectedSignatureKey,
-                'received' => $signatureKey
             ]);
             return false;
         }
