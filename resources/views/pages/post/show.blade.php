@@ -37,7 +37,7 @@
 
                     <div class="flex items-center justify-between border-b border-gray-100 pb-6 mb-6">
                         <div class="flex items-center space-x-3">
-                            <div class="w-10 h-10 rounded-full bg-green-600 flex items-center justify-center text-white font-bold">
+                            <div class="w-10 h-10 rounded-full bg-green-700 flex items-center justify-center text-white font-bold">
                                 {{ substr($post->author->name, 0, 1) }}
                             </div>
                             <div>
@@ -62,7 +62,7 @@
                     <div class="mt-10 pt-8 border-t border-gray-100">
                         <h4 class="text-lg font-bold text-gray-800 mb-4">Bagikan Artikel Ini:</h4>
                         <div class="flex gap-2">
-                            <a href="https://wa.me/?text={{ urlencode($post->title . ' ' . url()->current()) }}" target="_blank" class="px-4 py-2 bg-green-500 text-white rounded hover:bg-green-600 transition flex items-center text-sm font-bold">
+                            <a href="https://wa.me/?text={{ urlencode($post->title . ' ' . url()->current()) }}" target="_blank" class="px-4 py-2 bg-green-700 text-white rounded hover:bg-green-800 transition flex items-center text-sm font-bold">
                                 WhatsApp
                             </a>
                             <a href="https://www.facebook.com/sharer/sharer.php?u={{ urlencode(url()->current()) }}" target="_blank" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition flex items-center text-sm font-bold">
