@@ -1,6 +1,6 @@
 <x-guest-layout>
     <div class="mb-6 text-center">
-        <h2 class="text-2xl font-bold text-green-800">Formulir PPDB Online</h2>
+        <h1 class="text-2xl font-bold text-green-800">Formulir PPDB Online</h1>
         <p class="text-gray-600 text-sm">Silakan isi data calon santri dengan benar.</p>
     </div>
 
@@ -107,7 +107,7 @@
                 {{ __('Sudah punya akun?') }}
             </a>
 
-            <x-primary-button class="ms-4 bg-green-600 hover:bg-green-700">
+            <x-primary-button class="ms-4 bg-green-700 hover:bg-green-800">
                 {{ __('Kirim Pendaftaran') }}
             </x-primary-button>
         </div>
