@@ -1,8 +1,31 @@
 # Audit Sistem dan Checklist Improvement Asysyams
 
-## 1. Ringkasan Eksekutif
+## 0. Current-State Authoritative Summary (M3.10 Closeout — 4 Desember 2026)
 
-**Verdict: `ASYSYAMS_SYSTEM_PARTIALLY_VERIFIED_WITH_BLOCKERS`**
+**FINAL VERDICT (Local / Nonproduction Scope): `ASYSYAMS_LOCAL_VERIFICATION_COMPLETE`**
+
+> [!NOTE]
+> Bagian 1–24 di bawah ini adalah **HISTORICAL BASELINE (M1)** dan Bagian 25 adalah **HISTORICAL BASELINE (M2)**. Angka dan status authoritative terkini adalah pada ringkasan ini dan Bagian 26 (M3/M3.10). Production hosting, database produksi, SMTP produksi, dan live Midtrans gateway tidak diakses sesuai aturan proteksi produksi.
+
+| Metric | Current Verified Value (M3.10) | Evidence |
+|---|---|---|
+| PHPUnit full suite | **269 passed (4.011 assertions)**, 0 failed, 0 skipped (51,11s) | `php artisan test --compact` |
+| Xdebug 3.5.3 Coverage (`--path-coverage`, 269 tests) | Lines **67,22% (2.393/3.560)**, Branches **73,53% (803/1.092)**, Paths **19,03% (380/1.997)**, Methods **58,62% (221/377)**, Classes **33,05% (39/118)** | Isolated CLI `-d zend_extension=...php_xdebug.dll` |
+| Playwright Browser E2E, Responsive & Axe-core | **8/8 PASS (2,7m)** — 0 horizontal overflow (9 viewports), 0 first-party critical/serious Axe-core violations across all 9 tested pages | `npx.cmd playwright test` (`tests/e2e/asysyams.spec.js`) |
+| HTTP E2E & N2N (M2) | **54/54 PASS** | `127.0.0.1:8088` + `e2e_test.sqlite` |
+| Dependency Security | `composer audit`: **0 advisories**; `npm audit`: **0 vulnerabilities**; `npm audit --omit=dev`: **0 vulnerabilities** | Composer & npm audit |
+| Production Build | **PASS** (`vite v7.3.8`, 63 modules, 4,92s, 0 stale data warnings) | `npm.cmd run build` |
+| Improvement Checklist | **9/9 (100%) COMPLETE** (`IMP-001`..`IMP-009` nonproduction) | Section 25 & 26 |
+| Requirement Coverage | **16/16 (100%)** (15 FR + UI-01) | RTM + PHPUnit + Playwright |
+| Route Coverage | **61/75 (81,33%)** direct executed evidence; 14/75 Filament `/{record}`/`/{record}/edit` routes partially covered via resource/Livewire tests | `routes.json` + PHPUnit + Playwright |
+| Backup / Restore Drill (Nonproduction) | **PASS** (23 tables, 0 FK errors, 100% count match, smoke HTTP 200) | `restore_drill.php` |
+| CodeGraph / Trail | CodeGraph: 311 files, 8.270 nodes, 29.126 edges (`[OK]`); Trail: 8.136 nodes, 15.347 edges, 312 cards (`in sync`) | `codegraph status`, `trail status` |
+
+---
+
+## 1. Ringkasan Eksekutif [HISTORICAL BASELINE — M1]
+
+**Verdict M1 (Historis): `ASYSYAMS_SYSTEM_PARTIALLY_VERIFIED_WITH_BLOCKERS`**
 
 Suite PHPUnit final lulus **261/261 test (3.976 assertion)** pada SQLite in-memory dan production asset build berhasil. Satu defect pembayaran berseverity tinggi berhasil direproduksi, diperbaiki, dan ditutup regression test-nya. Audit dependency menemukan **2 critical dan 9 high** temuan npm serta **13 high** advisori Composer; belum ada pembaruan dependency. Browser E2E, responsive/accessibility, dan code coverage tidak diverifikasi. Karena itu hasil hanya berlaku untuk backend test dan build yang benar-benar dijalankan.
 
@@ -384,7 +407,7 @@ Semua PHPUnit command dijalankan dengan `APP_ENV=testing`, `DB_CONNECTION=sqlite
 
 ---
 
-## 25. M2 Stabilization, Security Remediation & QA Update (3 Desember 2026)
+## 25. M2 Stabilization, Security Remediation & QA Update [HISTORICAL BASELINE — M2] (3 Desember 2026)
 
 ### Final Verdict M2
 
@@ -489,34 +512,36 @@ Alasan berbasis bukti:
 
 ---
 
-## 26. M3 Final Blocker Resolution & Verification Update (4 Desember 2026)
+## 26. M3 & M3.10 Final Blocker Resolution, Closeout & Verification Update (4 Desember 2026)
 
-### Final Verdict M3 (Local / Nonproduction Scope)
+### Final Verdict M3.10 (Local / Nonproduction Scope)
 
-**Verdict: `ASYSYAMS_SYSTEM_FULLY_VERIFIED_AND_READY`** *(berlaku untuk scope aplikasi lokal/nonproduksi yang diuji; topology hosting, database produksi, SMTP produksi, dan live Midtrans gateway tidak diakses sesuai aturan proteksi produksi)*.
+**Verdict: `ASYSYAMS_LOCAL_VERIFICATION_COMPLETE`** *(berlaku untuk scope aplikasi lokal/nonproduksi yang diuji; topology hosting, database produksi, SMTP produksi, dan live Midtrans gateway tidak diakses sesuai aturan proteksi produksi)*.
 
 ### M3 Blocker Resolution & Checklist Completion (9/9)
 
 - [x] **IMP-003 — Browser E2E testing (`@playwright/test` 1.65.2 + Chromium)**
   - Root cause sebelumnya: `Could not find DevToolsActivePort` pada Chrome pribadi pengguna.
   - Solusi: Instalasi `@playwright/test@1.65.2` & `@axe-core/playwright@4.14.1` dengan Chromium terkelola dan isolated server `http://127.0.0.1:8088` (`e2e_test.sqlite`).
-  - Evidence: `npx.cmd playwright test` -> **7/7 PASS (2.2m)** (`tests/e2e/asysyams.spec.js`).
+  - Evidence: `npx.cmd playwright test` -> **8/8 PASS (2,7m)** (`tests/e2e/asysyams.spec.js`).
   - Final status: COMPLETE.
 
 - [x] **IMP-004 — Code coverage (`Xdebug 3.5.3` terisolasi)**
   - Root cause sebelumnya: tidak ada `xdebug`/`pcov` di PHP CLI.
   - Solusi: Unduh resmi `php_xdebug-3.5.3-8.2-ts-vs16-x86_64.dll` ke direktori terisolasi (`scratch/php_ext/`) dan muat via `-d zend_extension=... -d xdebug.mode=coverage` tanpa mengubah `php.ini` global.
-  - Evidence: `php -d zend_extension=... vendor/bin/phpunit --path-coverage` -> **268/268 PASS**, Lines **67,24% (2.395/3.562)**, Branches **73,53% (803/1.092)**, Paths **19,03% (380/1.997)**, Methods **58,62% (221/377)**, Classes **33,05% (39/118)**.
+  - Evidence: `php -d zend_extension=... vendor/bin/phpunit --path-coverage` over **269/269 tests (4.011 assertions)** -> Lines **67,22% (2.393/3.560)**, Branches **73,53% (803/1.092)**, Paths **19,03% (380/1.997)**, Methods **58,62% (221/377)**, Classes **33,05% (39/118)**.
   - Requirement coverage: **16/16 = 100%** (15 FR + UI-01 memiliki bukti test tereksekusi).
   - Final status: COMPLETE.
 
 - [x] **IMP-005 — Responsive (9 viewports) & Accessibility (`@axe-core/playwright`)**
   - Temuan yang diperbaiki:
     1. Horizontal overflow di `768×1024` (tablet) pada navbar `resources/views/layouts/header.blade.php` (`md:flex` -> `lg:flex`, `md:hidden` -> `lg:hidden`, tambah `aria-label` tombol mobile).
-    2. Missing `<h1>` pada `/`, `/register`, `/forgot-password` (`resources/views/pages/home.blade.php`, `resources/views/auth/register.blade.php`, `resources/views/auth/forgot-password.blade.php`).
-    3. Google Maps `<iframe>` tanpa `title` pada `home.blade.php`.
-    4. Color contrast `bg-emerald-600`/`bg-green-600`/`bg-green-500` dengan `text-white` ditingkatkan ke `bg-emerald-700`/`bg-green-700` pada `home.blade.php`, `post/show.blade.php`, dan `register.blade.php`.
-  - Evidence: Playwright 9-viewport matrix (`320×568` s.d. `1920×1080`) **0 horizontal overflow**; Axe-core **0 critical/serious** pada `/login`, `/register`, `/forgot-password`, **0 first-party** pada `/` (3 node tersisa di dalam iframe YouTube eksternal), dan 1 node tersisa pada `/berita/berita-e2e-asysyams`.
+    2. Horizontal overflow di `320×568` (small mobile) pada share buttons `resources/views/pages/post/show.blade.php` (`flex gap-2` -> `flex flex-wrap gap-3`).
+    3. Missing `<h1>` pada `/`, `/register`, `/forgot-password` (`resources/views/pages/home.blade.php`, `resources/views/auth/register.blade.php`, `resources/views/auth/forgot-password.blade.php`).
+    4. Google Maps `<iframe>` tanpa `title` pada `home.blade.php`.
+    5. Color contrast: `bg-emerald-600`/`bg-green-600`/`bg-green-500` dengan `text-white` ditingkatkan ke `700` (`home.blade.php`, `post/show.blade.php`, `register.blade.php`); `text-gray-400` pada view count `post/show.blade.php` ditingkatkan ke `text-gray-600`; `text-green-600` pada `attendance.blade.php` dan `transcript.blade.php` ditingkatkan ke `text-green-700`.
+    6. Semantic `<dl>` `definition-list` pada `transcript.blade.php`: header kolom dipindahkan ke luar `<dl>`.
+  - Evidence: Playwright responsive matrix **0 horizontal overflow** pada public/auth/dashboard (9 viewports `320×568`–`1920×1080`), `/attendance`, `/transcript`, `/profile`, serta 5 halaman Filament (`/admin`, `/admin/assessments`, `/admin/grades`, `/admin/payments`, `/admin/role-permissions` pada mobile/tablet/desktop). Axe-core melaporkan **0 first-party critical/serious violations** pada seluruh 9 halaman yang diuji (`/`, `/berita/berita-e2e-asysyams`, `/login`, `/register`, `/forgot-password`, `/dashboard`, `/attendance`, `/transcript`, `/profile`); 3 node di dalam iframe YouTube eksternal pada `/` dicatat terpisah.
   - Final status: COMPLETE.
 
 ### M3 Security Revalidation (Midtrans SHA-512)
@@ -539,8 +564,8 @@ Alasan berbasis bukti:
 - [x] `composer validate` & `composer check-platform-reqs` PASS
 - [x] `composer audit`: 0 advisories; `npm audit` & `npm audit --omit=dev`: 0 vulnerabilities
 - [x] `php artisan test --compact`: **269 passed (4.011 assertions)**, 51,11s
-- [x] Xdebug `3.5.3` coverage measured: **67,24% lines, 73,53% branches**
-- [x] `npx.cmd playwright test`: **7/7 PASS (2,2m)**
-- [x] `npm.cmd run build`: **PASS** (`vite v7.3.8`, 63 modules)
-- [x] `codegraph sync` (311 files, 8.270 nodes, 29.124 edges) & `trail build` (8.136 nodes) in sync
+- [x] Xdebug `3.5.3` coverage measured (269 tests): **67,22% lines (2.393/3.560), 73,53% branches (803/1.092), 19,03% paths (380/1.997)**
+- [x] `npx.cmd playwright test`: **8/8 PASS (2,7m)**
+- [x] `npm.cmd run build`: **PASS** (`vite v7.3.8`, 63 modules, 4,92s)
+- [x] `codegraph sync` (311 files, 8.270 nodes, 29.126 edges) & `trail build` (8.136 nodes) in sync
 - [ ] Production hosting/SMTP/live Midtrans verification: NOT_RUN (out of scope / production protection)
