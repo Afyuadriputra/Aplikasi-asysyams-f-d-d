@@ -57,7 +57,10 @@ class RedirectUnauthorizedFilamentAccess
             return ['superadmin.only'];
         }
 
-        if (str_contains($routeName, '.resources.site-settings.manage-spmb')) {
+        if (
+            str_contains($routeName, '.resources.site-settings.manage-spmb')
+            || str_contains($routeName, '.resources.site-settings.manage-teacher-attendance')
+        ) {
             return ['settings.update', 'settings.manage'];
         }
 
@@ -72,6 +75,7 @@ class RedirectUnauthorizedFilamentAccess
             str_contains($routeName, '.resources.payments.') => 'payments',
             str_contains($routeName, '.resources.posts.') => 'posts',
             str_contains($routeName, '.resources.site-settings.') => 'settings',
+            str_contains($routeName, '.resources.teacher-attendances.') => 'teacher-attendances',
             str_contains($routeName, '.resources.raport.') => 'reports',
             str_contains($routeName, '.resources.users.') => 'users',
             default => null,
