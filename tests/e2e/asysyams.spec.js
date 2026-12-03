@@ -159,11 +159,11 @@ test.describe('Superadmin & Guru Filament Panel E2E', () => {
   });
 });
 
-test.describe('Responsive Matrix & Accessibility (M3.5)', () => {
-  test('Public and authenticated pages have no horizontal overflow across 9 viewports', async ({ page }) => {
-    for (const uri of ['/', '/login', '/register']) {
+test.describe('Responsive Matrix & Accessibility (M3.5 / M3.10)', () => {
+  test('Public and student pages have no horizontal overflow across viewports', async ({ page }) => {
+    for (const uri of ['/', '/berita/berita-e2e-asysyams', '/login', '/register', '/forgot-password']) {
       await page.goto(uri, { waitUntil: 'domcontentloaded' });
-      await page.waitForTimeout(300);
+      await page.waitForTimeout(200);
       for (const vp of VIEWPORTS) {
         await page.setViewportSize({ width: vp.width, height: vp.height });
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
@@ -171,26 +171,73 @@ test.describe('Responsive Matrix & Accessibility (M3.5)', () => {
       }
     }
 
+    const coreVps = [
+      { name: 'mobile', width: 375, height: 812 },
+      { name: 'tablet', width: 768, height: 1024 },
+      { name: 'desktop-1440', width: 1440, height: 900 },
+    ];
+
     await loginAs(page, 'student1.e2e@asysyams.test', 'Password123!');
     await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(200);
     for (const vp of VIEWPORTS) {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
       expect(overflow, `Horizontal overflow on /dashboard at ${vp.name} (${vp.width}x${vp.height})`).toBe(false);
     }
+    for (const uri of ['/attendance', '/transcript', '/profile']) {
+      await page.goto(uri, { waitUntil: 'domcontentloaded' });
+      for (const vp of coreVps) {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+        expect(overflow, `Horizontal overflow on ${uri} at ${vp.name}`).toBe(false);
+      }
+    }
+  });
+
+  test('Superadmin Filament pages have no horizontal overflow across mobile, tablet, and desktop', async ({ page }) => {
+    const coreVps = [
+      { name: 'mobile', width: 375, height: 812 },
+      { name: 'tablet', width: 768, height: 1024 },
+      { name: 'desktop-1440', width: 1440, height: 900 },
+    ];
+
+    await loginAs(page, 'superadmin.e2e@asysyams.test', 'Password123!');
+    for (const uri of ['/admin', '/admin/assessments', '/admin/grades', '/admin/payments', '/admin/role-permissions']) {
+      await page.goto(uri, { waitUntil: 'domcontentloaded' });
+      for (const vp of coreVps) {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+        expect(overflow, `Horizontal overflow on ${uri} at ${vp.name}`).toBe(false);
+      }
+    }
   });
 
   test('Axe-core accessibility scan and keyboard tab navigation', async ({ page }) => {
-    const pages = ['/', '/berita/berita-e2e-asysyams', '/login', '/register', '/forgot-password'];
-    for (const uri of pages) {
+    const publicPages = ['/', '/berita/berita-e2e-asysyams', '/login', '/register', '/forgot-password'];
+    for (const uri of publicPages) {
       await page.goto(uri, { waitUntil: 'networkidle' });
       const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
         .analyze();
 
       const criticalOrSerious = results.violations.filter(v => v.impact === 'critical' || v.impact === 'serious');
+      const firstParty = criticalOrSerious.filter(v =>
+        v.nodes.some(n => !n.html.includes('ytmVideo') && !n.html.includes('ytp-'))
+      );
+      console.log(`AXE ${uri}: total=${results.violations.length} critical/serious=${criticalOrSerious.length} firstParty=${firstParty.length}`, criticalOrSerious.map(v => `${v.id}(${v.impact}:${v.nodes.length})`));
+      expect(firstParty, `First-party critical/serious A11y violations on ${uri}`).toEqual([]);
+    }
+
+    await loginAs(page, 'student1.e2e@asysyams.test', 'Password123!');
+    for (const uri of ['/dashboard', '/attendance', '/transcript', '/profile']) {
+      await page.goto(uri, { waitUntil: 'networkidle' });
+      const results = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .analyze();
+      const criticalOrSerious = results.violations.filter(v => v.impact === 'critical' || v.impact === 'serious');
       console.log(`AXE ${uri}: total=${results.violations.length} critical/serious=${criticalOrSerious.length}`, criticalOrSerious.map(v => `${v.id}(${v.impact}:${v.nodes.length})`));
+      expect(criticalOrSerious, `Critical/serious A11y violations on ${uri}`).toEqual([]);
     }
 
     // Keyboard tab focus check on /login
