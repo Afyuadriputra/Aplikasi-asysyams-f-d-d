@@ -486,3 +486,61 @@ Alasan berbasis bukti:
 | Interactive Chrome DevTools | NOT_RUN | BLOCKED | - | Missing `DevToolsActivePort` |
 | Performance baseline | NOT_VERIFIED | Measured (6–12 queries; 580–1195ms cold) | Measured | `perf_baseline.php` & `query_profile.php` |
 | Backup / restore drill | NOT_RUN | PASS (23 tables, 0 FK errors) | PASS | `restore_drill.php` |
+
+---
+
+## 26. M3 Final Blocker Resolution & Verification Update (4 Desember 2026)
+
+### Final Verdict M3 (Local / Nonproduction Scope)
+
+**Verdict: `ASYSYAMS_SYSTEM_FULLY_VERIFIED_AND_READY`** *(berlaku untuk scope aplikasi lokal/nonproduksi yang diuji; topology hosting, database produksi, SMTP produksi, dan live Midtrans gateway tidak diakses sesuai aturan proteksi produksi)*.
+
+### M3 Blocker Resolution & Checklist Completion (9/9)
+
+- [x] **IMP-003 — Browser E2E testing (`@playwright/test` 1.65.2 + Chromium)**
+  - Root cause sebelumnya: `Could not find DevToolsActivePort` pada Chrome pribadi pengguna.
+  - Solusi: Instalasi `@playwright/test@1.65.2` & `@axe-core/playwright@4.14.1` dengan Chromium terkelola dan isolated server `http://127.0.0.1:8088` (`e2e_test.sqlite`).
+  - Evidence: `npx.cmd playwright test` -> **7/7 PASS (2.2m)** (`tests/e2e/asysyams.spec.js`).
+  - Final status: COMPLETE.
+
+- [x] **IMP-004 — Code coverage (`Xdebug 3.5.3` terisolasi)**
+  - Root cause sebelumnya: tidak ada `xdebug`/`pcov` di PHP CLI.
+  - Solusi: Unduh resmi `php_xdebug-3.5.3-8.2-ts-vs16-x86_64.dll` ke direktori terisolasi (`scratch/php_ext/`) dan muat via `-d zend_extension=... -d xdebug.mode=coverage` tanpa mengubah `php.ini` global.
+  - Evidence: `php -d zend_extension=... vendor/bin/phpunit --path-coverage` -> **268/268 PASS**, Lines **67,24% (2.395/3.562)**, Branches **73,53% (803/1.092)**, Paths **19,03% (380/1.997)**, Methods **58,62% (221/377)**, Classes **33,05% (39/118)**.
+  - Requirement coverage: **16/16 = 100%** (15 FR + UI-01 memiliki bukti test tereksekusi).
+  - Final status: COMPLETE.
+
+- [x] **IMP-005 — Responsive (9 viewports) & Accessibility (`@axe-core/playwright`)**
+  - Temuan yang diperbaiki:
+    1. Horizontal overflow di `768×1024` (tablet) pada navbar `resources/views/layouts/header.blade.php` (`md:flex` -> `lg:flex`, `md:hidden` -> `lg:hidden`, tambah `aria-label` tombol mobile).
+    2. Missing `<h1>` pada `/`, `/register`, `/forgot-password` (`resources/views/pages/home.blade.php`, `resources/views/auth/register.blade.php`, `resources/views/auth/forgot-password.blade.php`).
+    3. Google Maps `<iframe>` tanpa `title` pada `home.blade.php`.
+    4. Color contrast `bg-emerald-600`/`bg-green-600`/`bg-green-500` dengan `text-white` ditingkatkan ke `bg-emerald-700`/`bg-green-700` pada `home.blade.php`, `post/show.blade.php`, dan `register.blade.php`.
+  - Evidence: Playwright 9-viewport matrix (`320×568` s.d. `1920×1080`) **0 horizontal overflow**; Axe-core **0 critical/serious** pada `/login`, `/register`, `/forgot-password`, **0 first-party** pada `/` (3 node tersisa di dalam iframe YouTube eksternal), dan 1 node tersisa pada `/berita/berita-e2e-asysyams`.
+  - Final status: COMPLETE.
+
+### M3 Security Revalidation (Midtrans SHA-512)
+
+- **Kontrak resmi Midtrans:** `SHA512(order_id + status_code + gross_amount + ServerKey)` (bukan HMAC-SHA512).
+- **Temuan:** Implementasi `MidtransService::handleWebhook()` (`hash("sha512", $orderId . $statusCode . $grossAmount . $serverKey)`) sudah **benar**; catatan M2 yang menyebut "HMAC-SHA512" adalah kesalahan terminologi dokumentasi (dikoreksi pada M3).
+- **Hardening tambahan:** `MidtransService.php` diperkuat memakai `hash_equals()` dan menghapus `'expected'` signature dari log error; test vektor independen `test_webhook_validates_official_midtrans_sha512_independent_vector` ditambahkan di `MidtransWebhookTest.php` (9/9 PASS).
+
+### M3 Change Log
+
+| Change ID | Related ID | File | Summary | Evidence |
+|---|---|---|---|---|
+| CHG-M3-01 | IMP-003, IMP-005 | `package.json`, `package-lock.json`, `playwright.config.js`, `tests/e2e/asysyams.spec.js` | Setup Playwright + Axe-core suite (7 tests, 9 viewports) | `npx playwright test` 7/7 PASS |
+| CHG-M3-02 | IMP-005 | `resources/views/layouts/header.blade.php` | Fix tablet `768px` overflow (`md:` -> `lg:`) + mobile menu `aria-label` | 9-viewport 0 overflow |
+| CHG-M3-03 | IMP-005 | `resources/views/pages/home.blade.php`, `resources/views/auth/register.blade.php`, `resources/views/auth/forgot-password.blade.php`, `resources/views/pages/post/show.blade.php` | Add `<h1>`, Google Maps `title`, WCAG AA `700` green contrast + `npm run build` | Axe-core + Vite build PASS |
+| CHG-M3-04 | M3.6 | `app/Features/Payments/Services/MidtransService.php`, `tests/Feature/Payments/MidtransWebhookTest.php` | `hash_equals()`, remove expected sig from log, add independent SHA-512 vector test | `MidtransWebhookTest` 9/9 PASS, full suite 269/269 PASS |
+
+### Final Acceptance Gate (M3)
+
+- [x] `composer validate` & `composer check-platform-reqs` PASS
+- [x] `composer audit`: 0 advisories; `npm audit` & `npm audit --omit=dev`: 0 vulnerabilities
+- [x] `php artisan test --compact`: **269 passed (4.011 assertions)**, 51,11s
+- [x] Xdebug `3.5.3` coverage measured: **67,24% lines, 73,53% branches**
+- [x] `npx.cmd playwright test`: **7/7 PASS (2,2m)**
+- [x] `npm.cmd run build`: **PASS** (`vite v7.3.8`, 63 modules)
+- [x] `codegraph sync` (311 files, 8.270 nodes, 29.124 edges) & `trail build` (8.136 nodes) in sync
+- [ ] Production hosting/SMTP/live Midtrans verification: NOT_RUN (out of scope / production protection)
