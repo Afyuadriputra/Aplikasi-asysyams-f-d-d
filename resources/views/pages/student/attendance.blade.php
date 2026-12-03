@@ -9,7 +9,7 @@
         <div class="mb-6">
             <div class="flex items-center justify-between">
                 <h1 class="text-2xl font-bold text-gray-900">Riwayat Kehadiran</h1>
-                <a href="{{ route('dashboard') }}" class="text-green-600 hover:underline">← Kembali ke Dashboard</a>
+                <a href="{{ route('dashboard') }}" class="text-green-700 hover:underline">← Kembali ke Dashboard</a>
             </div>
             
             <div class="mt-4 bg-white p-4 rounded-lg shadow-sm border border-gray-200">
@@ -29,7 +29,7 @@
                     <li>
                         <div class="px-4 py-4 sm:px-6">
                             <div class="flex items-center justify-between">
-                                <p class="text-sm font-medium text-green-600 truncate">
+                                <p class="text-sm font-medium text-green-700 truncate">
                                     {{ $attendance->meeting->classGroup->subject->name }} - {{ $attendance->meeting->title }}
                                 </p>
                                 <div class="ml-2 flex-shrink-0 flex">
