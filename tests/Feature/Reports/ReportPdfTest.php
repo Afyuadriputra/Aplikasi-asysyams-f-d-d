@@ -131,4 +131,25 @@ class ReportPdfTest extends TestCase
 
         $response->assertRedirect(route('dashboard', absolute: false));
     }
+
+    public function test_student_with_report_download_permission_cannot_open_other_student_report()
+    {
+        $student = User::factory()->create(['role' => 'student', 'is_active' => true]);
+        $otherStudent = User::factory()->create(['role' => 'student', 'is_active' => true]);
+        $semester = Semester::create(['name' => 'S1', 'year' => '2024', 'start_date' => now(), 'end_date' => now(), 'is_active' => true]);
+        $subject = Subject::create(['name' => 'Sub1', 'slug' => 'sub1']);
+        $classGroup = ClassGroup::create(['name' => 'C', 'slug' => 'c', 'subject_id' => $subject->id, 'semester_id' => $semester->id]);
+
+        RolePermission::create([
+            'role' => 'student',
+            'permission' => 'reports.download',
+            'is_allowed' => true,
+        ]);
+
+        $this->actingAs($student);
+
+        $response = $this->get(route('rapor.pdf', ['class_group' => $classGroup->id, 'user' => $otherStudent->id]));
+
+        $response->assertForbidden();
+    }
 }
