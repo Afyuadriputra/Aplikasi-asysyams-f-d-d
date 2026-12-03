@@ -32,9 +32,9 @@
 | Properti | Nilai |
 |---|---|
 | Produk | Asysyams / Rumah Qur'an Asy-Syams |
-| Versi dokumen | 2.0 (as-built, M2 updated) |
-| Terakhir diperbarui | 3 Desember 2026 |
-| Status | Terverifikasi pada backend, dependency security, HTTP E2E/N2N, dan backup/restore nonproduksi; visual Chrome DevTools interaktif & PHP code coverage masih terblokir |
+| Versi dokumen | 3.0 (as-built, M3 verified) |
+| Terakhir diperbarui | 4 Desember 2026 |
+| Status | Terverifikasi penuh pada scope lokal/nonproduksi (PHPUnit 269/269, Xdebug coverage, Playwright E2E/Responsive/Axe-core, 0 advisories, backup/restore drill); topology/gateway produksi tidak diakses sesuai aturan keamanan |
 | Source of truth | Source PHP/Blade/JS, migrations, routes, test suite, hasil command lokal |
 | Workspace | `D:\Kuliah\joki\fiki\asysyams` |
 | Scope | Aplikasi Laravel + Filament yang tersedia pada checkout ini |
@@ -221,7 +221,7 @@ Diagram menunjukkan dependency yang terlihat pada model/controller/service, buka
 2. Controller mencari semester aktif; tanpa semester merespons 404 dan biaya tidak valid merespons 422.
 3. Service/controller mencari atau membuat pembayaran pending per student dan semester.
 4. Snap token diminta dari Midtrans; error dicatat dan checkout gagal dengan response 500.
-5. Webhook memvalidasi signature HMAC dari order ID, status code, gross amount, dan server key sebelum update state.
+5. Webhook memvalidasi signature SHA-512 (`hash('sha512', order_id . status_code . gross_amount . server_key)`) secara constant-time (`hash_equals`) sesuai kontrak resmi Midtrans sebelum update state.
 6. Finish redirect membaca status dari Midtrans server API. Query browser hanya menyediakan order ID untuk menemukan pembayaran milik pengguna.
 
 ### Alur kompleks: penilaian
@@ -477,8 +477,11 @@ Session memakai driver hasil `.env` runtime yang tidak diekspos; pada PHPUnit di
 
 - **Runner:** PHPUnit 11.5.58 melalui `php artisan test`.
 - **Konfigurasi aman:** `phpunit.xml` menetapkan `APP_ENV=testing`, `DB_CONNECTION=sqlite`, `DB_DATABASE=:memory:`, array cache/mail/session, queue sync. Test suite memakai `RefreshDatabase`.
-- **Organisasi:** 47 test files (41 Feature, 6 Unit), termasuk `RbacContractTest.php`, `ReportPdfTest.php` (SEC-002), dan `ActiveSemesterTest.php` (failure & concurrency).
-- **Hasil M2 final:** **268 passed (4.009 assertions)** dalam 49,16 detik (0 failed, 0 skipped).
+- **Organisasi:** 47 test files (41 Feature, 6 Unit) + Playwright E2E (`tests/e2e/asysyams.spec.js`, `playwright.config.js`).
+- **Hasil M3 final:** **269 passed (4.011 assertions)** dalam 51,11 detik (0 failed, 0 skipped).
+- **Code coverage (Xdebug 3.5.3 terisolasi via CLI `-d zend_extension=...`, `--path-coverage`):** Lines **67,24% (2.395/3.562)**, Branches **73,53% (803/1.092)**, Paths **19,03% (380/1.997)**, Methods **58,62% (221/377)**, Classes **33,05% (39/118)** (268 tests run, 200 MB memory).
+- **Playwright Browser E2E, Responsive & Accessibility (`127.0.0.1:8088` + `e2e_test.sqlite`):** **7/7 PASS (2,2 menit)** — meliputi public/SPMB registration, pending gate, student dashboard/attendance/transcript/profile/PDF/IDOR-block/admin-denial, superadmin 14 resource + 2 custom page Filament, guru row-level & denied pages, **9-viewport responsive matrix (`320×568` s.d. `1920×1080`) dengan 0 horizontal overflow**, serta **Axe-core WCAG 2.1 AA scan + keyboard Tab navigation** (0 critical/serious pada `/login`, `/register`, `/forgot-password`; 0 first-party violation pada `/`).
+- **HTTP E2E & N2N (M2):** 54/54 skenario PASS.
 - **HTTP E2E & N2N (isolated local server `127.0.0.1:8088` + `e2e_test.sqlite`):** 54/54 skenario PASS (public, SPMB registration, pending/active student, PDF binary & IDOR protection, Midtrans finish redirect & webhook HMAC-SHA512, 14 resource + 2 custom page Filament superadmin, row-level & RBAC guru, teacher check-in/out).
 - **Headless Chrome DOM check:** 5 halaman publik/auth dirender via `chrome.exe --headless=new --dump-dom` (`lang`, `viewport`, `img[alt]` PASS; `/`, `/register`, `/forgot-password` tanpa `<h1>`).
 - **Code coverage:** NOT_VERIFIED; `xdebug`/`pcov` tidak terpasang pada PHP CLI.
@@ -511,7 +514,7 @@ php artisan test
 ### Revision History
 
 - **1.0 (M1):** Baseline as-built PRD, 261 tests, SEC-001 fixed.
-- **2.0 (M2):** Dependency remediation (0 Composer/npm advisories), SEC-002 IDOR `/rapor-pdf/{class_group}/{user}` fixed, `Semester` deactivation moved to `saved` hook, `RedirectUnauthorizedFilamentAccess` dilengkapi untuk `teacher-attendances` dan `manage-teacher-attendance`, 268 PHPUnit tests (4.009 assertions) + 54 HTTP E2E/N2N checks + backup/restore drill nonproduksi.
+- **3.0 (M3):** Seluruh blocker M2 diselesaikan pada scope lokal/nonproduksi: Playwright `1.65.2` + `@axe-core/playwright@4.14.1` (7/7 PASS, 9-viewport 0 overflow), Xdebug `3.5.3` terisolasi (Lines 67,24%, Branches 73,53%), perbaikan responsive tablet navbar (`lg:` breakpoint), perbaikan WCAG `<h1>`/contrast/`iframe[title]`, verifikasi kontrak Midtrans SHA-512 dengan `hash_equals` + independent test vector, dan 269/269 PHPUnit PASS (4.011 assertions).
 
 ## 21. Requirement Traceability Matrix
 
@@ -530,7 +533,7 @@ php artisan test
 | FR-SET-01 | Site settings | `SiteSetting`, Filament custom pages | `/admin/site-settings/*` | `SiteSettingTest` | PASS tests | suite output |
 | FR-CON-01 | Contact | `ContactController` | POST `/contact/send` | `ContactTest` | PASS tests (mail fake) | suite output |
 | FR-STU-01 | Student screens | `StudentController`, `StudentService` | `/dashboard`, `/attendance`, `/transcript` | StudentDashboard, StudentDashboardPayment | PASS tests | suite output |
-| UI-01 | Browser runtime and responsiveness | Blade/Filament/Vite | All pages | None executed in browser | NOT_VERIFIED | Playwright server unavailable |
+| UI-01 | Browser runtime, responsive & A11y | Blade/Filament/Vite | All pages & 9 viewports | `tests/e2e/asysyams.spec.js` (Playwright + Axe-core) | PASS | 7/7 Playwright PASS (0 overflow 320–1920px; H1/contrast/iframe-title fixed) |
 
 ## 22. Limitasi dan Asumsi
 
