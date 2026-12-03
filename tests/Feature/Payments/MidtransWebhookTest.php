@@ -286,6 +286,46 @@ class MidtransWebhookTest extends TestCase
         $this->assertEquals($semester->id, $payment->semester->id);
     }
 
+    public function test_webhook_validates_official_midtrans_sha512_independent_vector()
+    {
+        Config::set('services.midtrans.server_key', 'SB-Mid-server-test-key');
+
+        $user = User::factory()->create();
+        $semester = Semester::create([
+            'name' => 'Ganjil',
+            'year' => '2026/2027',
+            'start_date' => now()->startOfYear(),
+            'end_date' => now()->endOfYear(),
+            'is_active' => true,
+        ]);
+
+        $payment = Payment::create([
+            'user_id' => $user->id,
+            'semester_id' => $semester->id,
+            'order_id' => 'VEC-ORD-001',
+            'amount' => 150000,
+            'status' => 'pending',
+        ]);
+
+        // Precomputed independent SHA-512("VEC-ORD-001200150000.00SB-Mid-server-test-key")
+        $vectorSignature = '79aec49a5a65dcc18457d7c21887a65000fe24369419b9fd58e99b42c44e084da5682959ce445a79d30206e54676c038dd67b418d8d05a099592b515bb137b06';
+
+        $response = $this->postJson(route('payment.webhook'), [
+            'order_id' => 'VEC-ORD-001',
+            'status_code' => '200',
+            'gross_amount' => '150000.00',
+            'transaction_status' => 'settlement',
+            'payment_type' => 'qris',
+            'signature_key' => $vectorSignature,
+        ]);
+
+        $response->assertStatus(200);
+        $this->assertDatabaseHas('payments', [
+            'id' => $payment->id,
+            'status' => 'paid',
+        ]);
+    }
+
     private function signedPayload(string $orderId, string $grossAmount, string $transactionStatus): array
     {
         $statusCode = '200';
