@@ -24,6 +24,7 @@
 
 <!-- HERO SECTION -->
 <section class="relative overflow-hidden bg-white text-white">
+    <h1 class="sr-only">YPTQ Asy-Syams — Yayasan Pendidikan Tilawatil Qur'an</h1>
 
     <!-- MOBILE HERO -->
     <div class="block md:hidden bg-white">
@@ -163,7 +164,7 @@
 
                 <a
                     href="{{ url('/register?jenjang=RQ') }}"
-                    class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded shadow text-center text-sm transition"
+                    class="w-full py-3 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded shadow text-center text-sm transition"
                 >
                     DAFTAR RUMAH QURAN &rarr;
                 </a>
@@ -191,7 +192,7 @@
 
                 <a
                     href="{{ url('/register?jenjang=TKIT') }}"
-                    class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded shadow text-center text-sm transition"
+                    class="w-full py-3 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded shadow text-center text-sm transition"
                 >
                     DAFTAR TK &rarr;
                 </a>
@@ -225,7 +226,7 @@
 
                     <a
                         href="{{ url('/register?jenjang=TKIT') }}"
-                        class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded shadow text-center text-base transition"
+                        class="w-full py-3 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded shadow text-center text-base transition"
                     >
                         DAFTAR TK &rarr;
                     </a>
@@ -251,7 +252,7 @@
 
                     <a
                         href="{{ url('/register?jenjang=RQ') }}"
-                        class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded shadow text-center text-base transition"
+                        class="w-full py-3 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded shadow text-center text-base transition"
                     >
                         DAFTAR RUMAH QURAN &rarr;
                     </a>
@@ -474,7 +475,7 @@
                         >
 
                         <div class="absolute top-4 left-4">
-                            <span class="bg-emerald-600 text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wide">
+                            <span class="bg-emerald-700 text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wide">
                                 {{ $post->category }}
                             </span>
                         </div>
@@ -521,7 +522,7 @@
 
         @if($posts->count() > 0)
             <div class="mt-10 text-center">
-                <a href="#" class="inline-block bg-emerald-600 text-white font-bold py-3 px-8 rounded hover:bg-emerald-700 transition">
+                <a href="#" class="inline-block bg-emerald-700 text-white font-bold py-3 px-8 rounded hover:bg-emerald-700 transition">
                     Load More News
                 </a>
             </div>
@@ -585,6 +586,7 @@
 
                 <div class="bg-white p-2 rounded-xl shadow-sm border border-gray-200 h-80 relative overflow-hidden group">
                     <iframe
+                        title="Peta Lokasi YPTQ Asy-Syams Pekanbaru"
                         src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d127643.57373716064!2d101.36690262797602!3d0.5262668730479014!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x31d5abb7e269c709%3A0x184054230052062c!2sPekanbaru%2C%20Kota%20Pekanbaru%2C%20Riau!5e0!3m2!1sid!2sid!4v1698765432100!5m2!1sid!2sid"
                         width="100%"
                         height="100%"
