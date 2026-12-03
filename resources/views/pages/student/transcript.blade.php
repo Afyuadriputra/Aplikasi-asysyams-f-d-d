@@ -8,7 +8,7 @@
         
         <div class="mb-6 flex items-center justify-between">
             <h1 class="text-2xl font-bold text-gray-900">Transkrip Akademik</h1>
-            <a href="{{ route('dashboard') }}" class="text-green-600 hover:underline">← Kembali ke Dashboard</a>
+            <a href="{{ route('dashboard') }}" class="text-green-700 hover:underline">← Kembali ke Dashboard</a>
         </div>
 
         @forelse($gradesGrouped as $semesterName => $grades)
@@ -19,13 +19,12 @@
                     </h3>
                 </div>
                 <div class="border-t border-gray-200">
+                    <div class="bg-white px-4 py-3 grid grid-cols-12 gap-4 text-sm font-bold text-gray-500 border-b">
+                        <div class="col-span-6">Mata Pelajaran</div>
+                        <div class="col-span-2 text-center">Nilai</div>
+                        <div class="col-span-4">Catatan</div>
+                    </div>
                     <dl>
-                        <div class="bg-white px-4 py-3 grid grid-cols-12 gap-4 text-sm font-bold text-gray-500 border-b">
-                            <div class="col-span-6">Mata Pelajaran</div>
-                            <div class="col-span-2 text-center">Nilai</div>
-                            <div class="col-span-4">Catatan</div>
-                        </div>
-                        
                         @foreach($grades as $grade)
                             <div class="{{ $loop->even ? 'bg-gray-50' : 'bg-white' }} px-4 py-4 grid grid-cols-12 gap-4 text-sm items-center">
                                 <dt class="col-span-6 font-medium text-gray-900">{{ $grade->subject->name }}</dt>
