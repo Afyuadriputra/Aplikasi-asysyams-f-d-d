@@ -69,6 +69,34 @@ class PaymentStatusContractTest extends TestCase
         );
     }
 
+    public function test_finish_redirect_cannot_mark_payment_paid_from_query_when_midtrans_status_fails(): void
+    {
+        $payment = Payment::create([
+            'user_id' => $this->student->id,
+            'semester_id' => $this->semester->id,
+            'order_id' => 'ORDER-UNVERIFIED-FINISH-REDIRECT',
+            'amount' => 500000,
+            'status' => PaymentStatus::Pending->value,
+        ]);
+
+        \Mockery::mock('alias:Midtrans\\Transaction')
+            ->shouldReceive('status')
+            ->once()
+            ->andThrow(new \RuntimeException('Gateway unavailable'));
+
+        $this->actingAs($this->student)
+            ->get(route('payment.success', [
+                'order_id' => $payment->order_id,
+                'transaction_status' => 'settlement',
+                'payment_type' => 'credit_card',
+            ]))
+            ->assertRedirect(route('dashboard'));
+
+        $this->assertSame(PaymentStatus::Pending->value, $payment->fresh()->status);
+        $this->assertNull($payment->fresh()->payment_type);
+        $this->assertNull($payment->fresh()->payment_detail);
+    }
+
     public function test_filament_payments_table_and_relation_manager_filter_paid_status(): void
     {
         $relationManagerFilterOptions = PaymentsRelationManager::getStatusFilterOptions();
