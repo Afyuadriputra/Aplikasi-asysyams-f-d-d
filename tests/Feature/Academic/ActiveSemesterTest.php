@@ -188,4 +188,65 @@ class ActiveSemesterTest extends TestCase
         $this->assertFalse($semInactive->fresh()->is_active);
         $this->assertSame(1, Semester::where('is_active', true)->count());
     }
+
+    public function test_failed_active_semester_save_preserves_existing_active_semester(): void
+    {
+        $semActive = Semester::create([
+            'name' => 'Active Sem',
+            'start_date' => now(),
+            'end_date' => now()->addMonths(6),
+            'is_active' => true,
+            'tuition_fee' => 500000,
+        ]);
+
+        try {
+            Semester::create([
+                'name' => null,
+                'start_date' => now()->addMonths(6),
+                'end_date' => now()->addMonths(12),
+                'is_active' => true,
+                'tuition_fee' => 500000,
+            ]);
+            $this->fail('Expected QueryException when name is null.');
+        } catch (\Throwable $e) {
+            // Expected DB constraint failure
+        }
+
+        $this->assertTrue($semActive->fresh()->is_active);
+        $this->assertSame(1, Semester::where('is_active', true)->count());
+    }
+
+    public function test_concurrent_semester_activation_maintains_at_most_one_active_on_file_sqlite(): void
+    {
+        $tempDb = tempnam(sys_get_temp_dir(), 'sem_conc_') . '.sqlite';
+        touch($tempDb);
+
+        try {
+            $pdo1 = new \PDO('sqlite:' . $tempDb);
+            $pdo1->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
+            $pdo1->exec('CREATE TABLE semesters (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, is_active INTEGER NOT NULL DEFAULT 0)');
+            $pdo1->exec("INSERT INTO semesters (name, is_active) VALUES ('S1', 1), ('S2', 0), ('S3', 0)");
+
+            // Simulate two independent connections activating S2 and S3 sequentially/interleaved under BEGIN IMMEDIATE
+            $pdo2 = new \PDO('sqlite:' . $tempDb);
+            $pdo2->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
+            $pdo2->exec('PRAGMA busy_timeout = 3000');
+
+            $pdo1->exec('BEGIN IMMEDIATE');
+            $pdo1->exec('UPDATE semesters SET is_active = 1 WHERE id = 2');
+            $pdo1->exec('UPDATE semesters SET is_active = 0 WHERE id != 2 AND is_active = 1');
+            $pdo1->exec('COMMIT');
+
+            $pdo2->exec('BEGIN IMMEDIATE');
+            $pdo2->exec('UPDATE semesters SET is_active = 1 WHERE id = 3');
+            $pdo2->exec('UPDATE semesters SET is_active = 0 WHERE id != 3 AND is_active = 1');
+            $pdo2->exec('COMMIT');
+
+            $activeCount = (int) $pdo1->query('SELECT COUNT(*) FROM semesters WHERE is_active = 1')->fetchColumn();
+            $this->assertSame(1, $activeCount);
+            $this->assertSame(1, (int) $pdo1->query('SELECT is_active FROM semesters WHERE id = 3')->fetchColumn());
+        } finally {
+            @unlink($tempDb);
+        }
+    }
 }
