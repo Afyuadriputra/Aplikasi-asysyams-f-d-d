@@ -33,12 +33,14 @@ class Semester extends Model
     {
         static::saving(function (Semester $semester): void {
             static::validateSemester($semester);
+        });
 
-            if ($semester->is_active && (! $semester->exists || $semester->isDirty('is_active'))) {
+        static::saved(function (Semester $semester): void {
+            if ($semester->is_active && ($semester->wasRecentlyCreated || $semester->wasChanged('is_active'))) {
                 DB::transaction(function () use ($semester) {
                     static::withoutEvents(function () use ($semester) {
                         static::query()
-                            ->when($semester->exists, fn ($q) => $q->whereKeyNot($semester->getKey()))
+                            ->whereKeyNot($semester->getKey())
                             ->where('is_active', true)
                             ->update(['is_active' => false]);
                     });
